@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>운세석 - AI가 꿰뚫어보는 당신의 하루</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS 디자인 영역 */
+        :root {
+            --bg-color: #0f172a; /* 딥 네이비 */
+            --card-bg: #1e293b;   /* 카드 배경 */
+            --gold: #FFD700;      /* 포인트 골드 */
+            --purple: #a855f7;    /* 신비로운 퍼플 */
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Nanum Myeongjo', serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 헤더 */
+        .title {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            color: var(--gold);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        /* 카드 공통 */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 215, 0, 0.1);
+        }
+
+        /* 폼 스타일 */
+        .form-group { margin-bottom: 20px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        input[type="text"], input[type="date"], input[type="time"] {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--purple);
+            box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2);
+        }
+
+        .hint {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-top: 4px;
+            display: block;
+        }
+
+        /* 라디오 버튼 */
+        .radio-group { display: flex; gap: 10px; }
+        .radio-box { flex: 1; position: relative; }
+        .radio-box input { position: absolute; opacity: 0; }
+        .radio-box span {
+            display: block; text-align: center; padding: 12px;
+            background: #0f172a; border: 1px solid #334155;
+            border-radius: 8px; cursor: pointer; transition: all 0.3s;
+        }
+        .radio-box input:checked + span {
+            background: var(--purple); color: white;
+            border-color: var(--purple); font-weight: bold;
+        }
+
+        /* 버튼 */
+        .cta-button {
+            width: 100%; padding: 16px;
+            background: linear-gradient(135deg, var(--gold), #ffa500);
+            color: #0f172a; border: none; border-radius: 8px;
+            font-size: 1.1rem; font-weight: 800; cursor: pointer;
+            margin-top: 10px; transition: transform 0.2s;
+        }
+        .cta-button:active { transform: scale(0.98); }
+
+        .secondary-button {
+            width: 100%; padding: 14px; background: transparent;
+            border: 1px solid var(--gold); color: var(--gold);
+            border-radius: 8px; margin-top: 20px; cursor: pointer;
+        }
+
+        /* 유틸리티 */
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.8s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 로딩 애니메이션 */
+        #loading-section { text-align: center; padding: 40px 0; }
+        .spinner-container { display: flex; justify-content: center; margin-bottom: 20px; }
+        .mystic-spinner {
+            width: 60px; height: 60px;
+            border: 4px solid rgba(255, 215, 0, 0.1);
+            border-top: 4px solid var(--gold);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+            box-shadow: 0 0 15px var(--gold);
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .loading-text { font-size: 1.2rem; font-weight: bold; color: var(--gold); }
+        .loading-subtext { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* 결과 스타일 */
+        .content-body {
+            white-space: pre-wrap; line-height: 1.8;
+            font-size: 1.05rem; color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1 class="title">운세석</h1>
+            <p class="subtitle">세 명의 AI 현자가 당신의 사주를 분석합니다</p>
+        </header>
+
+        <div id="input-section" class="card fade-in">
+            <form id="fortune-form">
+                <div class="form-group">
+                    <label for="name">이름</label>
+                    <input type="text" id="name" placeholder="홍길동" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="birthdate">생년월일</label>
+                    <input type="date" id="birthdate" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="birthtime">태어난 시간</label>
+                    <input type="time" id="birthtime">
+                    <small class="hint">* 모르면 비워두셔도 됩니다</small>
+                </div>
+
+                <div class="form-group">
+                    <label>성별</label>
+                    <div class="radio-group">
+                        <label class="radio-box">
+                            <input type="radio" name="gender" value="male" checked>
+                            <span>남성</span>
+                        </label>
+                        <label class="radio-box">
+                            <input type="radio" name="gender" value="female">
+                            <span>여성</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="cta-button">운세 확인하기</button>
+            </form>
+        </div>
+
+        <div id="loading-section" class="hidden">
+            <div class="spinner-container">
+                <div class="mystic-spinner"></div>
+            </div>
+            <p class="loading-text">천기누설 중...</p>
+            <p class="loading-subtext">GPT와 제미나이가 별을 읽고,<br>클로드가 운명을 적고 있습니다.</p>
+        </div>
+
+        <div id="result-section" class="hidden">
+            <div class="card result-card">
+                <h2>당신의 오늘 운세</h2>
+                <div id="fortune-content" class="content-body"></div>
+                <button id="retry-button" class="secondary-button">다시 보기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 자바스크립트 로직 영역
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('fortune-form');
+            const inputSection = document.getElementById('input-section');
+            const loadingSection = document.getElementById('loading-section');
+            const resultSection = document.getElementById('result-section');
+            const fortuneContent = document.getElementById('fortune-content');
+            const retryButton = document.getElementById('retry-button');
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const name = document.getElementById('name').value;
+                const birthdate = document.getElementById('birthdate').value;
+                const birthtime = document.getElementById('birthtime').value || "시간 모름";
+                const gender = document.querySelector('input[name="gender"]:checked').value;
+
+                inputSection.classList.add('hidden');
+                loadingSection.classList.remove('hidden');
+
+                try {
+                    // 백엔드 함수 호출
+                    const response = await fetch('/.netlify/functions/get-fortune', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, birthdate, birthtime, gender })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) throw new Error(data.error || '운세 불러오기 실패');
+
+                    fortuneContent.innerText = data.fortune;
+                    
+                    loadingSection.classList.add('hidden');
+                    resultSection.classList.remove('hidden');
+                    resultSection.classList.add('fade-in');
+
+                } catch (error) {
+                    alert('오류: ' + error.message);
+                    location.reload();
+                }
+            });
+
+            retryButton.addEventListener('click', () => {
+                location.reload();
+            });
+        });
+    </script>
+</body>
+</html>
